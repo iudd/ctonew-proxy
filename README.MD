@@ -1,138 +1,68 @@
-# 相关连接
+# Cto.new API 转换器 (Bytez 版本)
 
-- [[2api]cto.new的，没办法了只能拿来高质量翻译了 - 开发调优 / 开发调优, Lv2 - LINUX DO](https://linux.do/t/topic/1056491)
-- [Ctonew2api - 福利羊毛 / 福利羊毛, Lv3 - LINUX DO](https://linux.do/t/topic/1056745)
-- [cto-2api指南 - 开发调优 / 开发调优, Lv1 - LINUX DO](https://linux.do/t/topic/1056750)
+## 📋 项目说明
+本项目是一个 **OpenAI 兼容的 API 代理服务器**，用于将请求转发到 [Bytez API](https://docs.bytez.com/model-api/)。
 
+### 🚀 功能特性
+- ✅ **流式响应支持**: 使用 SSE 实现聊天流（`data: { ... }`）。
+- ✅ **OpenAI 兼容格式**: 支持 `ChatRequest` 和 `CompletionResponse` 格式。
+- ✅ **简化的认证**: 直接使用 `Authorization: BYTEZ_KEY` 认证（无需 JWT）。
+- ✅ **多模型支持**: 支持 `openai-community/gpt2` 等模型。
 
+### 🛠️ 技术栈
+- **语言**: TypeScript
+- **运行时**: Deno
+- **框架**: [Oak](https://github.com/oakserver/oak)
+- **目标 API**: [Bytez Model API](https://docs.bytez.com/model-api/)
 
-# Deno部署
-
-本项目用于在 Deno Deploy 上部署一个可兼容 OpenAI/Claude 格式的 API 代理服务，支持流式返回、身份验证与跨域访问。
-整个流程无需服务器、无需数据库，一键部署即可使用。
-
-## 0️⃣ 准备一个Ctonew账号
-
-- 注册或登录 [cto.new | Home](https://cto.new/)
-- 然后获取`Cookie`中的`__client`的值.
-- 最终的API Key即为`__client=<__client的值>`
-
-
-
-## 1️⃣ [fork](https://github.com/mir-xiong/ctonew-proxy/fork) 本项目
-
-点击上方链接 fork 当前仓库到你自己的 GitHub 账户中。
- 后续 Deno Deploy 会从你的仓库自动拉取部署。
-
-## 2️⃣ 登录 / 注册 Deno Deploy
-
-访问 https://dash.deno.com/
- 使用 GitHub 账户登录或注册。
-
-## 3️⃣ 创建新项目
-
-进入 https://dash.deno.com/new_project
- 点击 **“+ New Project”** 创建一个新的 Deno 服务。
-
-快速部署点击:[![Deploy to Deno](https://deno.com/deploy.svg)](https://dash.deno.com/new_project)
-
-
-
-
-
-
-
-## 4️⃣ 选择你的 GitHub 仓库
-
-在弹出的仓库列表中选择你刚刚 fork 的项目。
- 填写项目名称（非常重要，会影响自动生成的访问域名，例如 `yourname.deno.dev`）。
-
-
-
-## 5️⃣ 填写项目配置
-
-在 **Entrypoint** 一栏填写：`server.ts`
-
-
-
-## 6️⃣ 点击 <b>Deploy Project</b>
-
-Deno Deploy 会自动：
-
-- 拉取你的仓库代码
-- 安装依赖（若有）
-- 启动 `server.ts` 服务
-
-整个过程通常只需几秒钟。
-
-
-
-![](https://cdn.jsdelivr.net/gh/hans1980775481/picture-bed/img/202510201501807.png)
-
-
-
-## 7️⃣ 部署成功 ✅
-
-部署完成后页面会显示一个分配的域名，例如：
-
-```
-https://your-project-name.deno.dev/
-```
-
-该域名即可直接访问，例如浏览器打开`https://your-project-name.deno.dev/v1/models`将看到：
-
-```
-{
-  "object": "list",
-  "data": [
-    {
-      "id": "ClaudeSonnet4_5",
-      "object": "model",
-      "created": 1234567890,
-      "owned_by": "enginelabs"
-    },
-    {
-      "id": "GPT5",
-      "object": "model",
-      "created": 1234567890,
-      "owned_by": "enginelabs"
-    }
-  ]
-}
-```
-
-## 8️⃣ 作为 Chat API 代理使用
-
-你也可以将该域名用作标准的 Chat API 代理，例如：
-
-```shell
-curl https://your-project-name.deno.dev/v1/chat/completions \
-  -H "Authorization: Bearer <your_enginelabs_api_key>" \
+### 📡 API 端点
+#### 1. 文本补全 (`/v1/completions`)
+```bash
+curl -X POST "http://localhost:8000/v1/completions" \
+  -H "Authorization: BYTEZ_KEY" \
   -H "Content-Type: application/json" \
-  -d '{
-    "model": "ClaudeSonnet4_5",
-    "messages": [
-      {"role": "user", "content": "你好，介绍一下你自己"}
-    ],
-    "stream": false
+  --data '{
+    "model": "openai-community/gpt2",
+    "prompt": "Write a short poem about AI",
+    "temperature": 0.7,
+    "max_tokens": 150,
+    "stream": true
   }'
 ```
 
-返回结果与 OpenAI API 完全兼容，可直接在前端或 SDK 中使用。
+#### 2. 模型列表 (`/v1/models`)
+```bash
+curl -X GET "http://localhost:8000/v1/models" \
+  -H "Authorization: BYTEZ_KEY"
+```
 
-------
+#### 3. 健康检查 (`/`)
+```bash
+curl -X GET "http://localhost:8000/"
+```
 
-## 🌈 额外功能
+### 🚀 本地运行
+```bash
+# 克隆仓库
+git clone https://github.com/iudd/ctonew-proxy.git
+cd ctonew-proxy
 
-- ✅ SSE 流式响应
-- ✅ CORS 支持
-- ✅ 请求透传
-- ✅ 无需服务器运维
-- ✅ 可自定义模型映射
+# 切换到 bytez 分支
+git checkout bytez
 
-------
+# 启动服务器
+deno run --allow-net --allow-env server.ts
+```
 
-## 🧠 提示
+### 📝 更新日志
+- **v1.0.0**: 初始版本，支持 Bytez API 转发和流式响应。
 
-如需自定义模型映射、添加验证或日志，可直接修改 `server.ts` 中的对应逻辑。
- 修改后只需在 Deno Deploy 面板中点击 **“Redeploy”** 即可重新发布。
+### 📌 注意事项
+- 确保 `Authorization: BYTEZ_KEY` 中的 `BYTEZ_KEY` 替换为实际的 API Key。
+- 模型名称需与 Bytez API 支持的模型一致（如 `openai-community/gpt2`）。
+
+### 🤝 贡献
+欢迎提交 Issue 或 Pull Request！
+
+---
+*本项目基于 [ctonew-proxy](https://github.com/iudd/ctonew-proxy) 修改，适配 Bytez API。*
